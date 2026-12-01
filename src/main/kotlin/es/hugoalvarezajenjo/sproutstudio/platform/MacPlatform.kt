@@ -41,6 +41,9 @@ class MacPlatform : AwtPlatform() {
         runCatching { ProcessBuilder("open", "-R", f.absolutePath).start() }
     }
 
+    /** The menu bar at the top of the screen, as every Mac app has it. */
+    override val menuBarPlace: MenuBarPlace get() = MenuBarPlace.SYSTEM
+
     /** Terminal.app, opened on the folder (it starts a shell there). */
     override fun openTerminal(dir: File) {
         runCatching { ProcessBuilder("open", "-a", "Terminal", dir.absolutePath).start() }

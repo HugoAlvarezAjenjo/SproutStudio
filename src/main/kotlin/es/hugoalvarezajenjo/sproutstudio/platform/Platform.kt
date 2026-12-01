@@ -1,5 +1,6 @@
 package es.hugoalvarezajenjo.sproutstudio.platform
 
+import java.awt.Frame
 import es.hugoalvarezajenjo.sproutstudio.core.os.Os
 import java.io.File
 import java.nio.file.Path
@@ -56,6 +57,12 @@ interface Platform {
      * installer already does it (the Linux package) or the app isn't packaged (`gradlew run`).
      */
     val commandInstaller: CommandInstaller? get() = null
+
+    /** Where windows put their menu bar. By default the app draws it at the top of the window. */
+    val menuBarPlace: MenuBarPlace get() = MenuBarPlace.WINDOW
+
+    /** The title bar of [frame], drawn by the app; only where [menuBarPlace] is [MenuBarPlace.TITLE_BAR]. */
+    fun titleBar(frame: Frame): TitleBar? = null
 
     /** Brings the app's frontmost window forward, when another launch handed us its files. */
     fun bringToFront() {}

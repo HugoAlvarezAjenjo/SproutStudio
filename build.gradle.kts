@@ -81,6 +81,10 @@ dependencies {
         exclude(group = "com.aayushatharva.brotli4j")
     }
 
+    // The JetBrains Runtime's extra APIs (the drawn title bar on Windows). Compose already brings
+    // this version in at run time; on another JDK every call reports "not supported".
+    implementation("org.jetbrains.runtime:jbr-api:1.9.0")
+
     // Git, in-process (pure Java, EDL licence): no `git` binary needed on the user's machine.
     implementation("org.eclipse.jgit:org.eclipse.jgit:7.8.0.202609011348-r")
     // JGit logs through SLF4J; without a provider it prints a warning on every launch.

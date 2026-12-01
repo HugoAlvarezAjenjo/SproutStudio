@@ -69,9 +69,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.KeyShortcut
-import androidx.compose.ui.window.MenuScope
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.Action
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.AppMenu
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.MenuBarBuilder
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.IdeWindow
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.Shortcut
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.menuBar
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
@@ -80,8 +83,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
-import androidx.compose.ui.window.MenuBar
-import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.rememberWindowState
 import es.hugoalvarezajenjo.sproutstudio.features.editor.findNext
@@ -94,14 +95,13 @@ import es.hugoalvarezajenjo.sproutstudio.features.templates.TemplateGallery
 import es.hugoalvarezajenjo.sproutstudio.features.workspace.EditorLayout
 import es.hugoalvarezajenjo.sproutstudio.features.workspace.WorkspaceViewModel
 import es.hugoalvarezajenjo.sproutstudio.features.workspace.SidebarTool
-import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.AppIcon
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.PumlTheme
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.ide
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 
-private fun shortcut(key: Key, shift: Boolean = false, alt: Boolean = false) =
-    KeyShortcut(key, meta = Os.isMac, ctrl = !Os.isMac, shift = shift, alt = alt)
+/** ⌘[label] on macOS, Ctrl+[label] elsewhere. */
+private fun cmd(key: Key, label: String, shift: Boolean = false) = Shortcut(key, label, shift = shift)
 
 @Composable
 fun ProjectWindow(p: WorkspaceViewModel, revealed: Boolean, onClose: () -> Unit) {
@@ -126,12 +126,14 @@ fun ProjectWindow(p: WorkspaceViewModel, revealed: Boolean, onClose: () -> Unit)
 
     val windowState = rememberWindowState(size = DpSize(1320.dp, 840.dp))
 
-    Window(
+    IdeWindow(
+        platform = p.deps.platform,
         onCloseRequest = { p.requestClose(p.docs.toList()) { onClose() } },
         title = title,
-        icon = AppIcon.painter,
         state = windowState,
+        dark = p.deps.theme.dark.value,
         visible = revealed,
+        menus = { projectMenus(p, openPalette = { paletteOpen = true }, openGallery = { galleryOpen = true }) },
         onPreviewKeyEvent = { e ->
             val isShift = e.key == Key.ShiftLeft || e.key == Key.ShiftRight
             when {
@@ -153,85 +155,6 @@ fun ProjectWindow(p: WorkspaceViewModel, revealed: Boolean, onClose: () -> Unit)
             window.addWindowFocusListener(l)
             onDispose { window.removeWindowFocusListener(l) }
         }
-        MenuBar {
-            Menu(tr(Res.string.menu_file)) {
-                Item(tr(Res.string.menu_new_diagram), shortcut = shortcut(Key.N)) { p.newDocument() }
-                Item(tr(Res.string.menu_new_from_template), shortcut = shortcut(Key.N, shift = true)) { galleryOpen = true }
-                Item(tr(Res.string.menu_open_diagram), shortcut = shortcut(Key.O, shift = true)) { p.openDiagramDialog() }
-                Item(tr(Res.string.menu_open_folder), shortcut = shortcut(Key.O)) { p.chooseFolder()?.let { p.openRoot(it) } }
-                Item(tr(Res.string.menu_new_window)) { p.deps.windows.newProjectWindow() }
-                Separator()
-                Item(tr(Res.string.menu_save), shortcut = shortcut(Key.S), enabled = p.active != null) { p.save(p.active) }
-                CheckboxItem(tr(Res.string.menu_save_automatically), checked = p.deps.autoSaver.enabled) { p.setAutoSave(it) }
-                Item(tr(Res.string.menu_save_as), shortcut = shortcut(Key.S, shift = true), enabled = p.active != null) {
-                    p.active?.let { p.saveAs(it) }
-                }
-                Item(tr(Res.string.menu_close_tab), shortcut = shortcut(Key.W), enabled = p.active != null) {
-                    p.active?.let { p.requestCloseTab(it) }
-                }
-                Separator()
-                // On macOS Settings… (⌘,) lives in the app menu (see Main); elsewhere it goes here.
-                Item(tr(Res.string.menu_settings), shortcut = if (Os.isMac) null else shortcut(Key.Comma)) { p.deps.windows.openSettings() }
-                Item(tr(Res.string.menu_close_project), enabled = p.root != null || p.docs.isNotEmpty()) { p.requestCloseProject() }
-                // macOS quits from the app menu (⌘Q); elsewhere File → Exit does the same.
-                if (!Os.isMac) {
-                    Separator()
-                    Item(tr(Res.string.menu_exit), shortcut = shortcut(Key.Q)) { p.deps.windows.quit() }
-                }
-            }
-            Menu(tr(Res.string.menu_edit)) {
-                val a = p.actions
-                Item(a.find); Item(a.replace); Item(a.findNext); Item(a.findPrevious); Item(a.findInFiles)
-            }
-            Menu(tr(Res.string.menu_code)) {
-                val a = p.actions
-                Item(a.foldBlock); Item(a.unfoldBlock); Item(a.foldAll); Item(a.unfoldAll)
-                Separator()
-                Item(a.reformat)
-                Separator()
-                Item(a.goToDeclaration); Item(a.findUsages); Item(a.renameSymbol); Item(a.navigateBack); Item(a.navigateForward)
-            }
-            Menu(tr(Res.string.menu_view)) {
-                EditorLayout.entries.forEach { l ->
-                    RadioButtonItem(
-                        tr(l.label),
-                        selected = p.layout == l,
-                        shortcut = KeyShortcut(l.shortcutKey, meta = Os.isMac, ctrl = !Os.isMac, alt = true),
-                    ) { p.changeLayout(l) }
-                }
-                CheckboxItem(tr(Res.string.menu_show_preview), checked = p.previewVisible, shortcut = shortcut(Key.P)) { p.togglePreview() }
-                Separator()
-                CheckboxItem(tr(Res.string.menu_show_project_panel), checked = p.isShowing(SidebarTool.PROJECT), shortcut = shortcut(Key.One)) { p.toggleTool(SidebarTool.PROJECT) }
-                CheckboxItem(tr(Res.string.menu_show_commit_panel), checked = p.isShowing(SidebarTool.COMMIT), shortcut = shortcut(Key.Zero)) { p.toggleTool(SidebarTool.COMMIT) }
-                CheckboxItem(tr(Res.string.menu_show_outline_panel), checked = p.isShowing(SidebarTool.OUTLINE), shortcut = shortcut(Key.Seven)) { p.toggleTool(SidebarTool.OUTLINE) }
-                CheckboxItem(tr(Res.string.menu_show_templates_panel), checked = p.isShowing(SidebarTool.TEMPLATES)) { p.toggleTool(SidebarTool.TEMPLATES) }
-                CheckboxItem(tr(Res.string.menu_show_problems), checked = p.problemsExpanded, shortcut = shortcut(Key.Six)) { p.toggleProblems() }
-                CheckboxItem(tr(Res.string.menu_dark_theme), checked = p.deps.theme.dark.value) { p.deps.theme.toggle() }
-                CheckboxItem(tr(Res.string.menu_dark_diagram_preview), checked = p.deps.diagram.dark.value) { p.deps.diagram.toggle() }
-                CheckboxItem(tr(Res.string.menu_soft_wrap), checked = p.deps.editor.softWrap.value, shortcut = KeyShortcut(Key.Z, alt = true)) { p.deps.editor.toggleSoftWrap() }
-                Separator()
-                Item(tr(Res.string.menu_refresh_files), shortcut = KeyShortcut(Key.Y, meta = Os.isMac, ctrl = !Os.isMac, alt = true)) { p.explorer.refreshTree() }
-            }
-            Menu(tr(Res.string.menu_git)) {
-                val g = p.git
-                Item(tr(Res.string.menu_commit), shortcut = shortcut(Key.K), enabled = p.root != null) { p.focusCommit() }
-                val a = p.actions
-                Item(a.compareWithHead); Item(a.rollbackLines); Item(a.showDiff); Item(a.showHistory)
-                Separator()
-                Item(tr(Res.string.menu_undo_last_commit), enabled = (g.lastCommit?.parents ?: 0) > 0) {
-                    p.gitFlow.undoLastCommit(showCommitPanel = true)
-                }
-                Item(tr(Res.string.menu_stash_changes), enabled = g.status.head != null) { p.showTool(SidebarTool.COMMIT); g.requestStashPopup() }
-                Separator()
-                if (!g.isRepo) Item(tr(Res.string.menu_create_git_repo), enabled = p.root != null) { p.gitFlow.init() }
-                Item(tr(Res.string.menu_refresh_git_status), enabled = g.isRepo) { g.requestRefresh() }
-            }
-            Menu(tr(Res.string.menu_help)) {
-                Item(tr(Res.string.menu_find_action), shortcut = shortcut(Key.P, shift = true)) { paletteOpen = true }
-                p.installCommand?.let { ic -> Item(tr(Res.string.menu_install_command), enabled = !ic.running) { ic.install() } }
-            }
-        }
-
         // Full screen: leave empty the strip at the top the OS keeps for itself (macOS menu bar),
         // or the tab bar's buttons sit where clicks don't arrive. Placement and size are state,
         // so this is re-read when the window enters or leaves full screen.
@@ -311,5 +234,81 @@ fun ProjectWindow(p: WorkspaceViewModel, revealed: Boolean, onClose: () -> Unit)
 
 /** [action] as a menu bar entry: its words (following a language change live), shortcut and state. */
 @Composable
-private fun MenuScope.Item(action: Action) =
-    Item(tr(action.title), shortcut = action.shortcut?.keyShortcut, enabled = action.enabled, onClick = action.run)
+private fun MenuBarBuilder.Menu.item(action: Action) = item(action, tr(action.title))
+
+/** The project window's menu bar: File, Edit, Code, View, Git and Help. */
+@Composable
+private fun projectMenus(p: WorkspaceViewModel, openPalette: () -> Unit, openGallery: () -> Unit): List<AppMenu> = menuBar {
+    menu(tr(Res.string.menu_file)) {
+        item(tr(Res.string.menu_new_diagram), cmd(Key.N, "N")) { p.newDocument() }
+        item(tr(Res.string.menu_new_from_template), cmd(Key.N, "N", shift = true)) { openGallery() }
+        item(tr(Res.string.menu_open_diagram), cmd(Key.O, "O", shift = true)) { p.openDiagramDialog() }
+        item(tr(Res.string.menu_open_folder), cmd(Key.O, "O")) { p.chooseFolder()?.let { p.openRoot(it) } }
+        item(tr(Res.string.menu_new_window)) { p.deps.windows.newProjectWindow() }
+        separator()
+        item(tr(Res.string.menu_save), cmd(Key.S, "S"), enabled = p.active != null) { p.save(p.active) }
+        checkbox(tr(Res.string.menu_save_automatically), checked = p.deps.autoSaver.enabled) { p.setAutoSave(it) }
+        item(tr(Res.string.menu_save_as), cmd(Key.S, "S", shift = true), enabled = p.active != null) {
+            p.active?.let { p.saveAs(it) }
+        }
+        item(tr(Res.string.menu_close_tab), cmd(Key.W, "W"), enabled = p.active != null) {
+            p.active?.let { p.requestCloseTab(it) }
+        }
+        separator()
+        // On macOS Settings… (⌘,) lives in the app menu (see Main); elsewhere it goes here.
+        item(tr(Res.string.menu_settings), if (Os.isMac) null else cmd(Key.Comma, ",")) { p.deps.windows.openSettings() }
+        item(tr(Res.string.menu_close_project), enabled = p.root != null || p.docs.isNotEmpty()) { p.requestCloseProject() }
+        // macOS quits from the app menu (⌘Q); elsewhere File → Exit does the same.
+        if (!Os.isMac) {
+            separator()
+            item(tr(Res.string.menu_exit), cmd(Key.Q, "Q")) { p.deps.windows.quit() }
+        }
+    }
+    menu(tr(Res.string.menu_edit)) {
+        val a = p.actions
+        item(a.find); item(a.replace); item(a.findNext); item(a.findPrevious); item(a.findInFiles)
+    }
+    menu(tr(Res.string.menu_code)) {
+        val a = p.actions
+        item(a.foldBlock); item(a.unfoldBlock); item(a.foldAll); item(a.unfoldAll)
+        separator()
+        item(a.reformat)
+        separator()
+        item(a.goToDeclaration); item(a.findUsages); item(a.renameSymbol); item(a.navigateBack); item(a.navigateForward)
+    }
+    menu(tr(Res.string.menu_view)) {
+        EditorLayout.entries.forEach { l ->
+            radio(tr(l.label), selected = p.layout == l, Shortcut(l.shortcutKey, "${l.ordinal + 1}", alt = true)) { p.changeLayout(l) }
+        }
+        checkbox(tr(Res.string.menu_show_preview), checked = p.previewVisible, cmd(Key.P, "P")) { p.togglePreview() }
+        separator()
+        checkbox(tr(Res.string.menu_show_project_panel), checked = p.isShowing(SidebarTool.PROJECT), cmd(Key.One, "1")) { p.toggleTool(SidebarTool.PROJECT) }
+        checkbox(tr(Res.string.menu_show_commit_panel), checked = p.isShowing(SidebarTool.COMMIT), cmd(Key.Zero, "0")) { p.toggleTool(SidebarTool.COMMIT) }
+        checkbox(tr(Res.string.menu_show_outline_panel), checked = p.isShowing(SidebarTool.OUTLINE), cmd(Key.Seven, "7")) { p.toggleTool(SidebarTool.OUTLINE) }
+        checkbox(tr(Res.string.menu_show_templates_panel), checked = p.isShowing(SidebarTool.TEMPLATES)) { p.toggleTool(SidebarTool.TEMPLATES) }
+        checkbox(tr(Res.string.menu_show_problems), checked = p.problemsExpanded, cmd(Key.Six, "6")) { p.toggleProblems() }
+        checkbox(tr(Res.string.menu_dark_theme), checked = p.deps.theme.dark.value) { p.deps.theme.toggle() }
+        checkbox(tr(Res.string.menu_dark_diagram_preview), checked = p.deps.diagram.dark.value) { p.deps.diagram.toggle() }
+        checkbox(tr(Res.string.menu_soft_wrap), checked = p.deps.editor.softWrap.value, Shortcut(Key.Z, "Z", command = false, alt = true)) { p.deps.editor.toggleSoftWrap() }
+        separator()
+        item(tr(Res.string.menu_refresh_files), Shortcut(Key.Y, "Y", alt = true)) { p.explorer.refreshTree() }
+    }
+    menu(tr(Res.string.menu_git)) {
+        val g = p.git
+        item(tr(Res.string.menu_commit), cmd(Key.K, "K"), enabled = p.root != null) { p.focusCommit() }
+        val a = p.actions
+        item(a.compareWithHead); item(a.rollbackLines); item(a.showDiff); item(a.showHistory)
+        separator()
+        item(tr(Res.string.menu_undo_last_commit), enabled = (g.lastCommit?.parents ?: 0) > 0) {
+            p.gitFlow.undoLastCommit(showCommitPanel = true)
+        }
+        item(tr(Res.string.menu_stash_changes), enabled = g.status.head != null) { p.showTool(SidebarTool.COMMIT); g.requestStashPopup() }
+        separator()
+        if (!g.isRepo) item(tr(Res.string.menu_create_git_repo), enabled = p.root != null) { p.gitFlow.init() }
+        item(tr(Res.string.menu_refresh_git_status), enabled = g.isRepo) { g.requestRefresh() }
+    }
+    menu(tr(Res.string.menu_help)) {
+        item(tr(Res.string.menu_find_action), cmd(Key.P, "P", shift = true)) { openPalette() }
+        p.installCommand?.let { ic -> item(tr(Res.string.menu_install_command), enabled = !ic.running) { ic.install() } }
+    }
+}
