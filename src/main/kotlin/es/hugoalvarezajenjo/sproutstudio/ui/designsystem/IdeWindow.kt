@@ -103,19 +103,21 @@ fun IdeWindow(
     ) {
         val m = menus()
         SideEffect { current.value = m }
-        when (place) {
-            MenuBarPlace.SYSTEM -> {
-                SystemMenuBar(m)
+        when {
+            // A window without menus (Settings) adds no menu bar; in the title bar it still gets
+            // the app's icon and its title.
+            place == MenuBarPlace.SYSTEM || (place == MenuBarPlace.WINDOW && m.isEmpty()) -> {
+                if (m.isNotEmpty()) SystemMenuBar(m)
                 content()
             }
-            MenuBarPlace.WINDOW -> Column(Modifier.fillMaxSize()) {
+            place == MenuBarPlace.WINDOW -> Column(Modifier.fillMaxSize()) {
                 PumlTheme(dark = dark) {
                     MenuBarStrip(m, bar, Modifier.fillMaxWidth().height(MENU_BAR_HEIGHT.dp).background(ide.panel).padding(horizontal = 4.dp))
                     HLine()
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
             }
-            MenuBarPlace.TITLE_BAR -> Column(Modifier.fillMaxSize()) {
+            else -> Column(Modifier.fillMaxSize()) {
                 PumlTheme(dark = dark) { TitleBarStrip(platform, m, bar, title, dark) }
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
             }
