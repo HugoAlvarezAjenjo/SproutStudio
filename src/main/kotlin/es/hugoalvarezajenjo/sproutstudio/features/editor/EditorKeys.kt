@@ -13,6 +13,7 @@ import androidx.compose.ui.input.key.type
 import es.hugoalvarezajenjo.sproutstudio.core.os.Os
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.BlockComment
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.EditOps
+import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.JoinLines
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.MoveLines
 
 /**
@@ -96,6 +97,7 @@ private fun CodeEditorState.editingKey(ev: KeyEvent): Boolean {
         ev.isCtrlPressed && ev.key == Key.Spacebar -> { forceCompletion(); return true }
         cmd && ev.isAltPressed && ev.key == Key.Slash -> BlockComment.toggle(v)
         cmd && ev.key == Key.Slash -> EditOps.toggleComment(v)
+        ev.isCtrlPressed && ev.isShiftPressed && !ev.isMetaPressed && ev.key == Key.J -> JoinLines.join(v)
         cmd && ev.key == Key.D -> EditOps.duplicateLines(v)
         ev.key == Key.Tab && ev.isShiftPressed -> EditOps.outdent(v)
         ev.key == Key.Tab && !cmd -> EditOps.indent(v)

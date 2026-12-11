@@ -7,6 +7,13 @@ package es.hugoalvarezajenjo.sproutstudio.core.os
 fun shortcutHint(key: String, shift: Boolean = false, alt: Boolean = false, command: Boolean = true): String =
     shortcutHint(key, shift, alt, command, mac = Os.isMac)
 
+/** A shortcut on the Control key on every OS (⌃⇧J on macOS, Ctrl+Shift+J elsewhere), as IntelliJ's Join Lines. */
+fun controlHint(key: String, shift: Boolean = false): String = controlHint(key, shift, mac = Os.isMac)
+
+internal fun controlHint(key: String, shift: Boolean, mac: Boolean): String =
+    if (mac) buildString { append('⌃'); if (shift) append('⇧'); append(key) }
+    else shortcutHint(key, shift, alt = false, command = true, mac = false)
+
 /** [shortcutHint] for a given OS, so both styles can be tested anywhere. */
 internal fun shortcutHint(key: String, shift: Boolean, alt: Boolean, command: Boolean, mac: Boolean): String =
     if (mac) buildString { if (alt) append('⌥'); if (shift) append('⇧'); if (command) append('⌘'); append(key) }

@@ -1,5 +1,6 @@
 package es.hugoalvarezajenjo.sproutstudio.features.palette
 
+import es.hugoalvarezajenjo.sproutstudio.core.os.controlHint
 import es.hugoalvarezajenjo.sproutstudio.core.os.shortcutHint
 import es.hugoalvarezajenjo.sproutstudio.resources.Res
 import es.hugoalvarezajenjo.sproutstudio.resources.cat_insert
@@ -11,6 +12,7 @@ import es.hugoalvarezajenjo.sproutstudio.resources.cmd_autosave_on
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_copy_image
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_dark_theme
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_duplicate_line
+import es.hugoalvarezajenjo.sproutstudio.resources.cmd_join_lines
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_redo
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_undo
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_move_line_down
@@ -74,6 +76,7 @@ import es.hugoalvarezajenjo.sproutstudio.features.workspace.openDiagramDialog
 
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.BlockComment
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.EditOps
+import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.JoinLines
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.MoveLines
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.SymbolIndex
 import es.hugoalvarezajenjo.sproutstudio.features.editor.navigateTo
@@ -147,6 +150,9 @@ internal fun projectCommands(
     }
     cmd("edit.duplicate", text(Res.string.cmd_duplicate_line), text(Res.string.menu_edit), shortcutHint("D"), enabled = has) {
         d?.let { p.revealEditor(); it.value = EditOps.duplicateLines(it.value) }
+    }
+    cmd("edit.joinLines", text(Res.string.cmd_join_lines), text(Res.string.menu_edit), controlHint("J", shift = true), enabled = has) {
+        d?.let { p.revealEditor(); it.value = JoinLines.join(it.value) }
     }
     cmd("edit.moveLineUp", text(Res.string.cmd_move_line_up), text(Res.string.menu_edit), shortcutHint("↑", alt = true, command = false), enabled = has) {
         d?.let { p.revealEditor(); it.value = MoveLines.up(it.value) }

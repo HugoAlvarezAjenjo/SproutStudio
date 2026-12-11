@@ -18,4 +18,9 @@ class ShortcutsTest {
         assertEquals("⇧F6" to "Shift+F6", both("F6", shift = true, command = false))
         assertEquals("⌥↑" to "Alt+↑", both("↑", alt = true, command = false))
     }
+
+    @Test fun `on the Control key`() {
+        assertEquals("⌃⇧J", controlHint("J", shift = true, mac = true))
+        assertEquals("Ctrl+Shift+J", controlHint("J", shift = true, mac = false))
+    }
 }

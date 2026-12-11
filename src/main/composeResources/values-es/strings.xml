@@ -136,6 +136,7 @@
     <string name="cmd_undo">Deshacer</string>
     <string name="cmd_redo">Rehacer</string>
     <string name="cmd_duplicate_line">Duplicar línea</string>
+    <string name="cmd_join_lines">Unir líneas</string>
     <string name="cmd_move_line_up">Mover línea arriba</string>
     <string name="cmd_move_line_down">Mover línea abajo</string>
     <string name="cmd_hide_preview">Ocultar vista previa</string>
