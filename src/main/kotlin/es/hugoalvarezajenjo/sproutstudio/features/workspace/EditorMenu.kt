@@ -1,5 +1,7 @@
 package es.hugoalvarezajenjo.sproutstudio.features.workspace
 
+import androidx.compose.material.icons.outlined.Lightbulb
+import es.hugoalvarezajenjo.sproutstudio.features.editor.label
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileDownload
@@ -28,6 +30,7 @@ internal class EditorMenu(private val p: WorkspaceViewModel) {
 
     fun items(d: Document): List<ContextMenuItem> = menu {
         val a = p.actions
+        group { d.quickFixes().forEach { fix -> add(MenuItem(fix.label(), Icons.Outlined.Lightbulb) { d.apply(fix)?.let(p::open) }) } }
         val onSymbol = Navigation.occurrencesAt(d.text, d.value.selection.start).isNotEmpty()
         group { if (onSymbol) add(a.goToDeclaration, a.findUsages, a.renameSymbol) }
         group { add(a.toggleComment, a.reformat, a.foldBlock, a.unfoldBlock) }

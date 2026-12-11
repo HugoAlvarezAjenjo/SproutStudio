@@ -497,6 +497,9 @@
     <string name="menu_navigate_forward">Forward</string>
     <string name="cat_symbol">Symbol · %1$s</string>
     <string name="nav_usages_hint">⏎ to go   ·   esc to close</string>
+    <string name="quick_fix_close_diagram">Add @end%1$s</string>
+    <string name="quick_fix_create_include">Create %1$s</string>
+    <string name="quick_fix_hint">⏎ to apply   ·   esc to close</string>
     <plurals name="nav_usages">
         <item quantity="one">%1$d usage of %2$s</item>
         <item quantity="other">%1$d usages of %2$s</item>

@@ -1,5 +1,6 @@
 package es.hugoalvarezajenjo.sproutstudio.features.editor
 
+import java.io.File
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -27,6 +28,7 @@ internal fun CodeEditorState.handleKey(
     find: FindState,
     closeFind: () -> Unit,
     linkAt: (Offset) -> IntRange?,
+    openFile: (File) -> Unit,
 ): Boolean {
     if (ev.isLinkKey) {
         // ⌘ pressed or let go over a name: underline it without waiting for the mouse to move.
@@ -35,8 +37,8 @@ internal fun CodeEditorState.handleKey(
         return false
     }
     if (ev.type != KeyEventType.KeyDown) return false
-    return moveLinesKey(ev) || selectionKey(ev) || usagesKey(ev) || completionKey(ev) || findKey(ev, find, closeFind) ||
-        snippetKey(ev) || editingKey(ev)
+    return moveLinesKey(ev) || selectionKey(ev) || fixesKey(ev, openFile) || usagesKey(ev) || completionKey(ev) ||
+        findKey(ev, find, closeFind) || snippetKey(ev) || editingKey(ev)
 }
 
 private val KeyEvent.isLinkKey: Boolean
@@ -82,6 +84,20 @@ private fun CodeEditorState.moveLinesKey(ev: KeyEvent): Boolean {
 }
 
 /** The Find Usages list, while it is open. */
+/** Alt+Enter opens the quick fixes; while they are open, ↑ ↓ ⏎ esc work on them. */
+private fun CodeEditorState.fixesKey(ev: KeyEvent, openFile: (File) -> Unit): Boolean {
+    if (ev.key == Key.Enter && ev.isAltPressed && !ev.isCmd && !ev.isShiftPressed) { showFixes(); return true }
+    if (fixes == null) return false
+    when (ev.key) {
+        Key.DirectionDown -> moveFix(1)
+        Key.DirectionUp -> moveFix(-1)
+        Key.Enter -> applyFix(openFile)
+        Key.Escape -> closeFixes()
+        else -> return false
+    }
+    return true
+}
+
 private fun CodeEditorState.usagesKey(ev: KeyEvent): Boolean {
     val nav = doc.nav
     if (nav.usages == null) return false

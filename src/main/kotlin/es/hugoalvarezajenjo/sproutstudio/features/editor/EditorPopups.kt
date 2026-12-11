@@ -1,5 +1,6 @@
 package es.hugoalvarezajenjo.sproutstudio.features.editor
 
+import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.QuickFix
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +46,7 @@ import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.Occurrence
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.OccurrenceRole
 import es.hugoalvarezajenjo.sproutstudio.resources.Res
 import es.hugoalvarezajenjo.sproutstudio.resources.editor_completion_hint
+import es.hugoalvarezajenjo.sproutstudio.resources.quick_fix_hint
 import es.hugoalvarezajenjo.sproutstudio.resources.nav_usages
 import es.hugoalvarezajenjo.sproutstudio.resources.nav_usages_hint
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.editorTextStyle
@@ -73,6 +75,14 @@ internal fun CompletionPopup(req: CompletionRequest, selected: Int, onPick: (Com
         item.detail?.let {
             Text(it.describe(), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
+    }
+}
+
+/** Alt+Enter: the fixes for the caret's line. */
+@Composable
+internal fun QuickFixPopup(fixes: List<QuickFix>, selected: Int, onPick: (QuickFix) -> Unit) {
+    PopupList(items = fixes, selected = selected, onPick = onPick, footer = tr(Res.string.quick_fix_hint), minWidth = 220.dp, maxWidth = 420.dp) { fix ->
+        Text(fix.label(), fontSize = 13.sp, color = ide.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

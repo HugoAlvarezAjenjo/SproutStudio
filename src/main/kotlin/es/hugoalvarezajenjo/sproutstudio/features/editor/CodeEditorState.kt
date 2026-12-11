@@ -12,7 +12,9 @@ import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.Completion
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.CompletionEngine
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.CompletionRequest
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.PathLister
+import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.QuickFix
 import es.hugoalvarezajenjo.sproutstudio.features.document.Document
+import java.io.File
 
 /**
  * What the editor is doing with one document besides holding its text: the completion popup,
@@ -36,6 +38,34 @@ internal class CodeEditorState(val doc: Document, private val paths: PathLister)
     var link by mutableStateOf<IntRange?>(null)
     /** Offset a ⌘-press landed on, followed when the button comes up. */
     var pressedLink by mutableStateOf<Int?>(null)
+
+    /** The quick fixes Alt+Enter offered for the caret's line, and the highlighted one. */
+    var fixes by mutableStateOf<List<QuickFix>?>(null)
+        private set
+    var fixSelected by mutableStateOf(0)
+        private set
+
+    /** Alt+Enter: offer the fixes for the caret's line, if there are any. */
+    fun showFixes() {
+        closePopups()
+        fixes = doc.quickFixes().takeIf { it.isNotEmpty() }
+        fixSelected = 0
+    }
+
+    fun moveFix(delta: Int) {
+        val n = fixes?.size ?: return
+        fixSelected = (fixSelected + delta + n) % n
+    }
+
+    /** Applies [fix] (the highlighted one by default); a file it created goes to [openFile]. */
+    fun applyFix(openFile: (File) -> Unit, fix: QuickFix? = fixes?.getOrNull(fixSelected)) {
+        fixes = null
+        fix?.let { doc.apply(it)?.let(openFile) }
+    }
+
+    fun closeFixes() {
+        fixes = null
+    }
 
     /** The brackets this editor closed itself, so only those are stepped over. */
     private val autoPairs = AutoPairs()
@@ -90,6 +120,7 @@ internal class CodeEditorState(val doc: Document, private val paths: PathLister)
     /** The popups that follow the caret: completion and the usages list. */
     fun closePopups() {
         completion = null
+        fixes = null
         doc.nav.closeUsages()
     }
 

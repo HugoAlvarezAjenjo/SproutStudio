@@ -19,6 +19,8 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextRange
+import java.io.File
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -64,6 +66,39 @@ class EditorKeysUiTest {
             assertEquals(TextRange(doc.text.length), doc.value.selection)
             assertEquals(null, doc.snippet)
         }
+    }
+
+    private fun SemanticsNodeInteraction.altEnter() = performKeyInput { withKeyDown(Key.AltLeft) { pressKey(Key.Enter) } }
+
+    @Test
+    fun altEnterClosesAnUnclosedDiagram() {
+        val doc = TestGraph.document(null, "@startyaml\nfruit: Apple\n").apply { value = value.copy(selection = TextRange(12)) }
+        editor(doc) { field ->
+            field.altEnter()
+            field.performKeyInput { pressKey(Key.Enter) }
+            assertEquals("@startyaml\nfruit: Apple\n@endyaml\n", doc.text)
+        }
+    }
+
+    @Test
+    fun altEnterCreatesAMissingIncludeAndOpensIt() {
+        val dir = createTempDirectory("fix").toFile()
+        val main = File(dir, "main.puml")
+        val text = "@startuml\n!include parts/style.puml\n@enduml\n"
+        main.writeText(text)
+        val doc = TestGraph.document(main, text).apply { value = value.copy(selection = TextRange(text.indexOf("style"))) }
+        var opened: File? = null
+        runComposeUiTest {
+            setContent { PumlTheme(dark = true) { Surface(color = ide.panel) { CodeEditor(doc, errorLine = null, onOpenFile = { opened = it.file }) } } }
+            waitForIdle()
+            onNode(hasSetTextAction()).apply { requestFocus() }.altEnter()
+            onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+            waitForIdle()
+        }
+        val created = File(dir, "parts/style.puml")
+        assertEquals(true, created.isFile)
+        assertEquals(created.absoluteFile.normalize(), opened?.absoluteFile?.normalize())
+        dir.deleteRecursively()
     }
 
     @Test

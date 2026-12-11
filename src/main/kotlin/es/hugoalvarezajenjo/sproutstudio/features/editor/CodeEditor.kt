@@ -1,5 +1,6 @@
 package es.hugoalvarezajenjo.sproutstudio.features.editor
 
+import java.io.File
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -192,6 +193,7 @@ fun CodeEditor(
     val nav = doc.nav
     val currentOnOpenFile by rememberUpdatedState(onOpenFile)
     val currentIncludes by rememberUpdatedState(includes)
+    val openCreated: (File) -> Unit = { currentOnOpenFile(FileJump(it)) }
     val usageRanges = remember(value.text, caret) {
         Navigation.occurrencesAt(value.text, caret).takeIf { it.size > 1 }.orEmpty().map { it.range }
     }
@@ -271,7 +273,7 @@ fun CodeEditor(
                                 selection = { doc.value.selection },
                                 select = { state.update(doc.value.copy(selection = TextRange(it)), typed = false) },
                             )
-                            .onPreviewKeyEvent { state.handleKey(it, find, ::closeFind, ::linkAt) },
+                            .onPreviewKeyEvent { state.handleKey(it, find, ::closeFind, ::linkAt, openCreated) },
                     )
                     }
 
@@ -281,6 +283,11 @@ fun CodeEditor(
                         state.completion?.let { req ->
                             CaretPopup(anchor, onDismiss = state::closeCompletion) {
                                 CompletionPopup(req, state.selected, onPick = state::accept)
+                            }
+                        }
+                        state.fixes?.let { fixes ->
+                            CaretPopup(anchor, onDismiss = state::closeFixes) {
+                                QuickFixPopup(fixes, state.fixSelected, onPick = { state.applyFix(openCreated, it) })
                             }
                         }
                         nav.usages?.let { us ->

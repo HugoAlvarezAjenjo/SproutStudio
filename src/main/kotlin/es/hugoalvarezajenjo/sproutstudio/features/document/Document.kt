@@ -8,6 +8,7 @@ import es.hugoalvarezajenjo.sproutstudio.domain.editing.SelectionSteps
 import es.hugoalvarezajenjo.sproutstudio.domain.editing.SnippetSession
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.DiagramTheme
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.EditOps
+import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.QuickFix
 import es.hugoalvarezajenjo.sproutstudio.services.files.ProjectFiles
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -103,6 +104,25 @@ class Document(
         value = value.copy(selection = sel)
         snippet = next
         return true
+    }
+
+    /** The quick fixes for the caret's line; an `!include` is looked for next to this file. */
+    fun quickFixes(): List<QuickFix> =
+        QuickFix.at(text, value.selection.start) { path -> includeFile(path)?.exists() ?: true }
+
+    /** Applies [fix]. Returns the file it created, for the caller to open, or null. */
+    fun apply(fix: QuickFix): File? = when (fix) {
+        is QuickFix.CloseDiagram -> { value = QuickFix.close(value, fix.kind); null }
+        is QuickFix.CreateInclude -> includeFile(fix.path)?.also { f ->
+            f.parentFile?.mkdirs()
+            store.writeNow(f, "")
+        }
+    }
+
+    /** Where `!include [path]` points from this file; null while it is unsaved. */
+    private fun includeFile(path: String): File? {
+        val dir = file?.absoluteFile?.parentFile ?: return null
+        return File(path).let { if (it.isAbsolute) it else File(dir, path) }.normalize()
     }
 
     private val selectionSteps = SelectionSteps()

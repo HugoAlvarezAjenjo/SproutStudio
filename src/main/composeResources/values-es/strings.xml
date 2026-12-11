@@ -498,6 +498,9 @@
     <string name="menu_navigate_forward">Adelante</string>
     <string name="cat_symbol">Símbolo · %1$s</string>
     <string name="nav_usages_hint">⏎ para ir   ·   esc para cerrar</string>
+    <string name="quick_fix_close_diagram">Añadir @end%1$s</string>
+    <string name="quick_fix_create_include">Crear %1$s</string>
+    <string name="quick_fix_hint">⏎ para aplicar   ·   esc para cerrar</string>
     <plurals name="nav_usages">
         <item quantity="one">%1$d uso de %2$s</item>
         <item quantity="other">%1$d usos de %2$s</item>

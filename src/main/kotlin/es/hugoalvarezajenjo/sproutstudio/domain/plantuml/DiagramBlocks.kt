@@ -37,6 +37,9 @@ object DiagramBlocks {
     /** The kind of the block still open at the end of [text] (it needs an `@end…`), or null. */
     fun unclosed(text: String): String? = scan(text).open?.first
 
+    /** The 0-based line of the `@start…` that [unclosed] is about, or null. */
+    fun unclosedLine(text: String): Int? = scan(text).open?.second
+
     private class Scan(val blocks: List<Block>, val open: Pair<String, Int>?)
 
     private val start = Regex("""^\s*@start(\w+)""")
