@@ -14,6 +14,11 @@ internal fun controlHint(key: String, shift: Boolean, mac: Boolean): String =
     if (mac) buildString { append('⌃'); if (shift) append('⇧'); append(key) }
     else shortcutHint(key, shift, alt = false, command = true, mac = false)
 
+/** Extend and Shrink Selection, on VS Code's keys: ⌃⇧⌘→ on macOS, Shift+Alt+→ elsewhere. */
+fun selectionHint(arrow: String): String = selectionHint(arrow, mac = Os.isMac)
+
+internal fun selectionHint(arrow: String, mac: Boolean): String = if (mac) "⌃⇧⌘$arrow" else "Shift+Alt+$arrow"
+
 /** [shortcutHint] for a given OS, so both styles can be tested anywhere. */
 internal fun shortcutHint(key: String, shift: Boolean, alt: Boolean, command: Boolean, mac: Boolean): String =
     if (mac) buildString { if (alt) append('⌥'); if (shift) append('⇧'); if (command) append('⌘'); append(key) }

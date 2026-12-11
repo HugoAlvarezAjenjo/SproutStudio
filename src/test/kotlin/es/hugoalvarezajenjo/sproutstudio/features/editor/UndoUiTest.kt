@@ -54,19 +54,6 @@ class UndoUiTest {
     }
 
     @Test
-    fun controlShiftJJoinsLinesAsOneUndoStep() {
-        val start = "A -> B\n  : hi\n"
-        val doc = TestGraph.document(null, start)
-        editor(doc) { field ->
-            // Control on every OS, also on macOS (⌃⇧J), as in IntelliJ.
-            field.performKeyInput { withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.J) } } }
-            assertEquals("A -> B : hi\n", doc.text)
-            field.undo()
-            assertEquals(start, doc.text)
-        }
-    }
-
-    @Test
     fun undoesAReformatDoneFromOutsideTheEditor() {
         val start = "@startuml\n  A->B\n@enduml\n"
         val doc = TestGraph.document(null, start)

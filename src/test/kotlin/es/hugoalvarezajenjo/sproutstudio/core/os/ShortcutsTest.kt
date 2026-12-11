@@ -23,4 +23,9 @@ class ShortcutsTest {
         assertEquals("⌃⇧J", controlHint("J", shift = true, mac = true))
         assertEquals("Ctrl+Shift+J", controlHint("J", shift = true, mac = false))
     }
+
+    @Test fun `extend selection`() {
+        assertEquals("⌃⇧⌘→", selectionHint("→", mac = true))
+        assertEquals("Shift+Alt+←", selectionHint("←", mac = false))
+    }
 }

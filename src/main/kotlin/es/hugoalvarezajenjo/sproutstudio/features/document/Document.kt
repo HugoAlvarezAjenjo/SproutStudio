@@ -4,6 +4,7 @@ import es.hugoalvarezajenjo.sproutstudio.features.editor.FindState
 import es.hugoalvarezajenjo.sproutstudio.features.editor.FoldState
 import es.hugoalvarezajenjo.sproutstudio.features.editor.NavigationState
 import es.hugoalvarezajenjo.sproutstudio.domain.editing.EditHistory
+import es.hugoalvarezajenjo.sproutstudio.domain.editing.SelectionSteps
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.DiagramTheme
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.EditOps
 import es.hugoalvarezajenjo.sproutstudio.services.files.ProjectFiles
@@ -75,6 +76,18 @@ class Document(
 
     val canUndo: Boolean get() = historyVersion.let { history.canUndo }
     val canRedo: Boolean get() = historyVersion.let { history.canRedo }
+
+    private val selectionSteps = SelectionSteps()
+
+    /** Extend Selection: the word, the line, the block, the diagram, the whole text. */
+    fun expandSelection() {
+        selectionSteps.expand(text, value.selection)?.let { value = value.copy(selection = it) }
+    }
+
+    /** Shrink Selection: back down the steps [expandSelection] took. */
+    fun shrinkSelection() {
+        selectionSteps.shrink(text, value.selection)?.let { value = value.copy(selection = it) }
+    }
 
     /** ⌘Z: back to the text and selection before the last step. */
     fun undo() = history.undo()?.let { show(it); historyVersion++ }

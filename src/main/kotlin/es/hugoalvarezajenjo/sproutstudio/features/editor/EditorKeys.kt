@@ -35,13 +35,27 @@ internal fun CodeEditorState.handleKey(
         return false
     }
     if (ev.type != KeyEventType.KeyDown) return false
-    return moveLinesKey(ev) || usagesKey(ev) || completionKey(ev) || findKey(ev, find, closeFind) || editingKey(ev)
+    return moveLinesKey(ev) || selectionKey(ev) || usagesKey(ev) || completionKey(ev) || findKey(ev, find, closeFind) || editingKey(ev)
 }
 
 private val KeyEvent.isLinkKey: Boolean
     get() = if (Os.isMac) key == Key.MetaLeft || key == Key.MetaRight else key == Key.CtrlLeft || key == Key.CtrlRight
 
 private val KeyEvent.isCmd: Boolean get() = isMetaPressed || isCtrlPressed
+
+/** Extend / Shrink Selection: ⌃⇧⌘→ / ← on macOS, Shift+Alt+→ / ← elsewhere (VS Code's keys). */
+private fun CodeEditorState.selectionKey(ev: KeyEvent): Boolean {
+    val mods = if (Os.isMac) ev.isCtrlPressed && ev.isMetaPressed && ev.isShiftPressed && !ev.isAltPressed
+    else ev.isAltPressed && ev.isShiftPressed && !ev.isCtrlPressed && !ev.isMetaPressed
+    if (!mods) return false
+    when (ev.key) {
+        Key.DirectionRight -> doc.expandSelection()
+        Key.DirectionLeft -> doc.shrinkSelection()
+        else -> return false
+    }
+    closePopups()
+    return true
+}
 
 /** ⌥↑ / ⌥↓. */
 private fun CodeEditorState.moveLinesKey(ev: KeyEvent): Boolean {

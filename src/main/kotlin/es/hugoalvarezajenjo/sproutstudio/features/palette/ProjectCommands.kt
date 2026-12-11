@@ -1,6 +1,7 @@
 package es.hugoalvarezajenjo.sproutstudio.features.palette
 
 import es.hugoalvarezajenjo.sproutstudio.core.os.controlHint
+import es.hugoalvarezajenjo.sproutstudio.core.os.selectionHint
 import es.hugoalvarezajenjo.sproutstudio.core.os.shortcutHint
 import es.hugoalvarezajenjo.sproutstudio.resources.Res
 import es.hugoalvarezajenjo.sproutstudio.resources.cat_insert
@@ -12,7 +13,9 @@ import es.hugoalvarezajenjo.sproutstudio.resources.cmd_autosave_on
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_copy_image
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_dark_theme
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_duplicate_line
+import es.hugoalvarezajenjo.sproutstudio.resources.cmd_extend_selection
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_join_lines
+import es.hugoalvarezajenjo.sproutstudio.resources.cmd_shrink_selection
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_redo
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_undo
 import es.hugoalvarezajenjo.sproutstudio.resources.cmd_move_line_down
@@ -153,6 +156,12 @@ internal fun projectCommands(
     }
     cmd("edit.joinLines", text(Res.string.cmd_join_lines), text(Res.string.menu_edit), controlHint("J", shift = true), enabled = has) {
         d?.let { p.revealEditor(); it.value = JoinLines.join(it.value) }
+    }
+    cmd("edit.extendSelection", text(Res.string.cmd_extend_selection), text(Res.string.menu_edit), selectionHint("→"), enabled = has) {
+        d?.let { p.revealEditor(); it.expandSelection() }
+    }
+    cmd("edit.shrinkSelection", text(Res.string.cmd_shrink_selection), text(Res.string.menu_edit), selectionHint("←"), enabled = has) {
+        d?.let { p.revealEditor(); it.shrinkSelection() }
     }
     cmd("edit.moveLineUp", text(Res.string.cmd_move_line_up), text(Res.string.menu_edit), shortcutHint("↑", alt = true, command = false), enabled = has) {
         d?.let { p.revealEditor(); it.value = MoveLines.up(it.value) }
