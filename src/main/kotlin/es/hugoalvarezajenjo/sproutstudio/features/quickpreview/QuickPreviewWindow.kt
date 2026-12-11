@@ -1,5 +1,8 @@
 package es.hugoalvarezajenjo.sproutstudio.features.quickpreview
 
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.IdeWindow
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.Shortcut
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.menuBar
 import es.hugoalvarezajenjo.sproutstudio.core.os.shortcutHint
 import es.hugoalvarezajenjo.sproutstudio.resources.Res
 import es.hugoalvarezajenjo.sproutstudio.resources.common_close
@@ -17,12 +20,10 @@ import es.hugoalvarezajenjo.sproutstudio.resources.quick_open_editor
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.tr
 
 
-import androidx.compose.ui.input.key.KeyShortcut
 import es.hugoalvarezajenjo.sproutstudio.features.workspace.WorkspaceDeps
 import es.hugoalvarezajenjo.sproutstudio.features.workspace.openDiagramDialog
 import es.hugoalvarezajenjo.sproutstudio.features.workspace.openFolderDialog
 import java.io.File
-import es.hugoalvarezajenjo.sproutstudio.core.os.Os
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,12 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.MenuBar
-import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.rememberWindowState
 import es.hugoalvarezajenjo.sproutstudio.features.preview.PreviewPane
 import es.hugoalvarezajenjo.sproutstudio.features.preview.rememberPreviewViewModel
-import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.AppIcon
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.EmptyState
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.PumlTheme
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.Tag
@@ -66,29 +64,30 @@ fun QuickPreviewWindow(file: File, deps: WorkspaceDeps, onClose: () -> Unit) {
     val text = disk?.text.orEmpty()
     val missing = disk != null && disk?.text == null
 
-    Window(
+    IdeWindow(
+        platform = deps.platform,
         onCloseRequest = onClose,
         title = "${file.name} — SproutStudio",
-        icon = AppIcon.painter,
         state = rememberWindowState(size = DpSize(980.dp, 720.dp)),
-    ) {
-        MenuBar {
-            Menu(tr(Res.string.menu_file)) {
-                Item(tr(Res.string.quick_edit_diagram), shortcut = KeyShortcut(Key.E, meta = Os.isMac, ctrl = !Os.isMac)) {
-                    deps.windows.editFile(file)
+        dark = deps.theme.dark.value,
+        menus = {
+            menuBar {
+                menu(tr(Res.string.menu_file)) {
+                    item(tr(Res.string.quick_edit_diagram), Shortcut(Key.E, "E")) { deps.windows.editFile(file) }
+                    item(tr(Res.string.menu_open_diagram)) { deps.openDiagramDialog() }
+                    item(tr(Res.string.menu_open_folder)) { deps.openFolderDialog() }
+                    separator()
+                    item(tr(Res.string.common_close), Shortcut(Key.W, "W")) { onClose() }
                 }
-                Item(tr(Res.string.menu_open_diagram)) { deps.openDiagramDialog() }
-                Item(tr(Res.string.menu_open_folder)) { deps.openFolderDialog() }
-                Separator()
-                Item(tr(Res.string.common_close), shortcut = KeyShortcut(Key.W, meta = Os.isMac, ctrl = !Os.isMac)) { onClose() }
+                menu(tr(Res.string.menu_view)) {
+                    checkbox(tr(Res.string.menu_dark_theme), checked = deps.theme.dark.value) { deps.theme.toggle() }
+                    checkbox(tr(Res.string.menu_dark_diagram_preview), checked = deps.diagram.dark.value) { deps.diagram.toggle() }
+                    separator()
+                    item(tr(Res.string.menu_settings)) { deps.windows.openSettings() }
+                }
             }
-            Menu(tr(Res.string.menu_view)) {
-                CheckboxItem(tr(Res.string.menu_dark_theme), checked = deps.theme.dark.value) { deps.theme.toggle() }
-                CheckboxItem(tr(Res.string.menu_dark_diagram_preview), checked = deps.diagram.dark.value) { deps.diagram.toggle() }
-                Separator()
-                Item(tr(Res.string.menu_settings)) { deps.windows.openSettings() }
-            }
-        }
+        },
+    ) {
         PumlTheme(dark = deps.theme.dark.value) {
             Surface(Modifier.fillMaxSize(), color = ide.panel) {
                 if (missing) {

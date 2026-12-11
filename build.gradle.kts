@@ -45,8 +45,19 @@ fun runTool(vararg cmd: String, env: Map<String, String> = emptyMap()) {
     check(p.waitFor() == 0) { "${cmd.joinToString(" ")} failed:\n$log" }
 }
 
+// The JetBrains Runtime: an OpenJDK build that lets the app draw its own title bar on Windows
+// (and move an undecorated window natively on Linux), as IntelliJ does. Builds, tests, `run` and
+// the installers all use it; Gradle downloads it when this machine doesn't have it.
+val jbr = javaToolchains.launcherFor {
+    languageVersion = JavaLanguageVersion.of(21)
+    vendor = JvmVendorSpec.JETBRAINS
+}
+
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+        vendor = JvmVendorSpec.JETBRAINS
+    }
 }
 
 dependencies {
@@ -69,6 +80,10 @@ dependencies {
         // drags in JNI natives.
         exclude(group = "com.aayushatharva.brotli4j")
     }
+
+    // The JetBrains Runtime's extra APIs (the drawn title bar on Windows). Compose already brings
+    // this version in at run time; on another JDK every call reports "not supported".
+    implementation("org.jetbrains.runtime:jbr-api:1.9.0")
 
     // Git, in-process (pure Java, EDL licence): no `git` binary needed on the user's machine.
     implementation("org.eclipse.jgit:org.eclipse.jgit:7.8.0.202609011348-r")
@@ -337,6 +352,8 @@ compose.resources {
 compose.desktop {
     application {
         mainClass = "es.hugoalvarezajenjo.sproutstudio.app.MainKt"
+        // `run` and the installers use the JetBrains Runtime too, not whatever JDK runs Gradle.
+        javaHome = jbr.get().metadata.installationPath.asFile.absolutePath
         // Skiko loads its native renderer; declare it so newer JDKs do not warn.
         jvmArgs += "--enable-native-access=ALL-UNNAMED"
         // Linux: the window class must match the menu entry (LinuxPlatform.integrate). Each

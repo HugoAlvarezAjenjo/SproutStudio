@@ -1,5 +1,6 @@
 package es.hugoalvarezajenjo.sproutstudio.platform
 
+import java.awt.Frame
 import java.io.File
 import java.nio.file.Path
 
@@ -18,6 +19,12 @@ class WindowsPlatform(
             ?: Path.of(home, "AppData", "Local", "SproutStudio")
 
     override fun integrate(hooks: AppHooks) = activeWindows.install()
+
+    /** In the title bar, as IntelliJ does, when the runtime allows it (the JetBrains Runtime). */
+    override val menuBarPlace: MenuBarPlace
+        get() = if (JbrTitleBar.supported) MenuBarPlace.TITLE_BAR else MenuBarPlace.WINDOW
+
+    override fun titleBar(frame: Frame): TitleBar? = if (JbrTitleBar.supported) JbrTitleBar(frame) else null
 
     override fun reveal(f: File) {
         // One argument: explorer parses "/select,<path>" itself.

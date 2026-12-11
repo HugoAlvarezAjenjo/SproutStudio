@@ -61,13 +61,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.rememberWindowState
 import es.hugoalvarezajenjo.sproutstudio.core.i18n.LanguageChoice
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.Templates
 import es.hugoalvarezajenjo.sproutstudio.features.editor.Highlighter
 import es.hugoalvarezajenjo.sproutstudio.features.workspace.WorkspaceDeps
-import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.AppIcon
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.IdeWindow
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.LocalEditorTextStyle
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.PumlTheme
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.ToolButton
@@ -79,13 +78,14 @@ import es.hugoalvarezajenjo.sproutstudio.resources.*
 @Composable
 fun SettingsWindow(deps: WorkspaceDeps, onClose: () -> Unit) {
     val vm = remember(deps) { SettingsViewModel(deps) }
-    Window(
+    IdeWindow(
+        platform = deps.platform,
         onCloseRequest = onClose,
         title = tr(Res.string.settings_window_title),
-        icon = AppIcon.painter,
-        resizable = true,
         state = rememberWindowState(size = DpSize(760.dp, 540.dp)),
+        dark = vm.darkTheme,
         onPreviewKeyEvent = { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false },
+        menus = { emptyList() },
     ) {
         PumlTheme(dark = vm.darkTheme, editorFontSize = vm.fontSize) {
             Surface(Modifier.fillMaxSize(), color = ide.editor) { SettingsContent(vm) }

@@ -1,5 +1,8 @@
 package es.hugoalvarezajenjo.sproutstudio.features.git
 
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.IdeWindow
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.Shortcut
+import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.menuBar
 import es.hugoalvarezajenjo.sproutstudio.resources.Res
 import es.hugoalvarezajenjo.sproutstudio.resources.common_close
 import es.hugoalvarezajenjo.sproutstudio.resources.history_changes_in
@@ -20,7 +23,6 @@ import es.hugoalvarezajenjo.sproutstudio.resources.time_yesterday
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.text
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.tr
 
-import es.hugoalvarezajenjo.sproutstudio.core.os.Os
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,19 +55,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyShortcut
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.MenuBar
-import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.rememberWindowState
 import es.hugoalvarezajenjo.sproutstudio.domain.git.DiffSide
 import es.hugoalvarezajenjo.sproutstudio.features.workspace.WorkspaceViewModel
 import es.hugoalvarezajenjo.sproutstudio.services.git.CommitInfo
-import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.AppIcon
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.EmptyState
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.HLine
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.PumlTheme
@@ -77,20 +75,21 @@ import java.io.File
 @Composable
 fun HistoryWindow(project: WorkspaceViewModel, file: File, onClose: () -> Unit) {
     val deps = project.deps
-    Window(
+    IdeWindow(
+        platform = deps.platform,
         onCloseRequest = onClose,
         title = tr(Res.string.history_window_title, file.name),
-        icon = AppIcon.painter,
         state = rememberWindowState(size = DpSize(1440.dp, 840.dp)),
+        dark = deps.theme.dark.value,
+        menus = {
+            menuBar {
+                menu(tr(Res.string.menu_file)) { item(tr(Res.string.common_close), Shortcut(Key.W, "W")) { onClose() } }
+                menu(tr(Res.string.menu_view)) {
+                    checkbox(tr(Res.string.menu_dark_diagram_preview), checked = deps.diagram.dark.value) { deps.diagram.toggle() }
+                }
+            }
+        },
     ) {
-        MenuBar {
-            Menu(tr(Res.string.menu_file)) {
-                Item(tr(Res.string.common_close), shortcut = KeyShortcut(Key.W, meta = Os.isMac, ctrl = !Os.isMac)) { onClose() }
-            }
-            Menu(tr(Res.string.menu_view)) {
-                CheckboxItem(tr(Res.string.menu_dark_diagram_preview), checked = deps.diagram.dark.value) { deps.diagram.toggle() }
-            }
-        }
         PumlTheme(dark = deps.theme.dark.value) { Surface(Modifier.fillMaxSize(), color = ide.panel) { HistoryView(project, file) } }
     }
 }
