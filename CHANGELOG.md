@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.7.0
+
+Faster editing from the keyboard, and a title bar on Windows that follows the app's theme.
+
+### Editor
+- **Join Lines** (⌃⇧J on macOS, Ctrl+Shift+J elsewhere): joins the caret line with the next one,
+  or every selected line, dropping the indent of the lines joined on.
+- **Extend and Shrink Selection** (⌃⇧⌘→ / ⌃⇧⌘← on macOS, Shift+Alt+→ / ← elsewhere): the word,
+  the line, the inside of a block, the whole block, the diagram, the whole file. Shrink walks back
+  the same steps.
+- **Holes in templates and snippets:** after inserting a block, a mind map, a work breakdown, a
+  JSON or a C4 context template, its first value is selected. Type over it, press Tab for the next
+  one and Shift+Tab to go back. Esc stops.
+- **Quick fixes** (Alt+Enter, also at the top of the right-click menu): add the missing `@end…` of
+  a diagram that is never closed, or create the file an `!include` names when it doesn't exist.
+- All four are in the command palette too.
+
+### Windows and Linux
+- **Windows:** the menus sit in the title bar, drawn in the app's theme, next to the system's own
+  minimise, maximise and close buttons. Snap, resizing from the edges and the shadow work as
+  before. Settings gets the same title bar.
+- **Linux:** the menus are drawn in the app's theme, at the top of the window.
+- On both, the menus open with Alt or F10 and work with the arrow keys, Enter and Esc.
+- The app now runs on the JetBrains Runtime, the Java that IntelliJ uses, which makes the Windows
+  title bar possible.
+
 ## 1.6.0
 
 A preview that keeps up with the code, and every diagram of a file one right-click away.
