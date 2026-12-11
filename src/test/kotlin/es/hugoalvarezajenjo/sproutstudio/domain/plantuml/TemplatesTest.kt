@@ -21,8 +21,10 @@ class TemplatesTest {
         }
     }
 
-    @Test fun previewSourceStripsTheCaretMarker() {
-        Templates.all.forEach { assertTrue("\$0" !in it.previewSource, "${it.id} kept marker") }
+    @Test fun previewSourceStripsTheSnippetMarkers() {
+        Templates.all.forEach { t ->
+            assertTrue(Regex("""\$\{?\d""").find(t.previewSource) == null, "${t.id} kept a marker")
+        }
     }
 
     @Test fun galleryGroupsAreOrderedUmlFirst() {

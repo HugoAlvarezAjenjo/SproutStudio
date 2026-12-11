@@ -432,7 +432,7 @@ class WorkspaceViewModel(val deps: WorkspaceDeps) : ViewModel(deps.dispatchers.m
     fun insertTemplate(template: Template) {
         val doc = active ?: newDocument()
         revealEditor()
-        doc.value = EditOps.insertTemplate(doc.value, template)
+        EditOps.insertTemplate(doc.value, template).let { doc.insert(it.value, it.stops) }
         doc.requestFocus()
     }
 

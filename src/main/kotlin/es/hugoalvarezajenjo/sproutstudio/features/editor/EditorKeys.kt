@@ -35,7 +35,8 @@ internal fun CodeEditorState.handleKey(
         return false
     }
     if (ev.type != KeyEventType.KeyDown) return false
-    return moveLinesKey(ev) || selectionKey(ev) || usagesKey(ev) || completionKey(ev) || findKey(ev, find, closeFind) || editingKey(ev)
+    return moveLinesKey(ev) || selectionKey(ev) || usagesKey(ev) || completionKey(ev) || findKey(ev, find, closeFind) ||
+        snippetKey(ev) || editingKey(ev)
 }
 
 private val KeyEvent.isLinkKey: Boolean
@@ -55,6 +56,16 @@ private fun CodeEditorState.selectionKey(ev: KeyEvent): Boolean {
     }
     closePopups()
     return true
+}
+
+/** While a snippet's holes are being filled: Tab and ⇧Tab move between them, Esc stops. */
+private fun CodeEditorState.snippetKey(ev: KeyEvent): Boolean {
+    if (doc.snippet == null || ev.isCmd || ev.isAltPressed) return false
+    return when (ev.key) {
+        Key.Tab -> if (ev.isShiftPressed) doc.previousHole() else doc.nextHole()
+        Key.Escape -> { doc.endSnippet(); true }
+        else -> false
+    }
 }
 
 /** ⌥↑ / ⌥↓. */

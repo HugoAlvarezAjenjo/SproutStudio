@@ -244,7 +244,7 @@ internal fun projectCommands(
     // Insert a template at the caret (whole set, including the blocks).
     Templates.all.forEach { t ->
         cmd("insert.${t.id}", text(if (t.whole) Res.string.cmd_insert_template else Res.string.cmd_insert_block, t.name), text(Res.string.cat_insert), enabled = has) {
-            d?.let { p.revealEditor(); it.value = EditOps.insertTemplate(it.value, t) }
+            d?.let { p.revealEditor(); EditOps.insertTemplate(it.value, t).let { r -> it.insert(r.value, r.stops) } }
         }
     }
 

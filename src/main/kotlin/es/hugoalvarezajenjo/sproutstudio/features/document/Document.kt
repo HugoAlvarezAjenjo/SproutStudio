@@ -5,6 +5,7 @@ import es.hugoalvarezajenjo.sproutstudio.features.editor.FoldState
 import es.hugoalvarezajenjo.sproutstudio.features.editor.NavigationState
 import es.hugoalvarezajenjo.sproutstudio.domain.editing.EditHistory
 import es.hugoalvarezajenjo.sproutstudio.domain.editing.SelectionSteps
+import es.hugoalvarezajenjo.sproutstudio.domain.editing.SnippetSession
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.DiagramTheme
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.EditOps
 import es.hugoalvarezajenjo.sproutstudio.services.files.ProjectFiles
@@ -64,6 +65,7 @@ class Document(
         if (before.text != current.text) {
             history.record(before, current, kind, clock())
             historyVersion++
+            snippet = snippet?.follow(before.text, current.text)
         } else if (before.selection != current.selection) {
             history.breakGroup() // typing after moving the caret is a new step
         }
@@ -76,6 +78,32 @@ class Document(
 
     val canUndo: Boolean get() = historyVersion.let { history.canUndo }
     val canRedo: Boolean get() = historyVersion.let { history.canRedo }
+
+    /** The holes of the snippet just inserted, while Tab still goes through them. */
+    var snippet by mutableStateOf<SnippetSession?>(null)
+        private set
+
+    /** Shows [v], a snippet just put in, and starts Tab-ing through its holes [stops]. */
+    fun insert(v: TextFieldValue, stops: List<TextRange>) {
+        snippet = null
+        value = v
+        snippet = SnippetSession.of(stops)
+    }
+
+    /** Tab: select the next hole. False when no snippet is being filled. */
+    fun nextHole(): Boolean = moveHole { it.next() }
+
+    /** ⇧Tab: back to the previous hole. */
+    fun previousHole(): Boolean = moveHole { it.previous() }
+
+    fun endSnippet() { snippet = null }
+
+    private fun moveHole(step: (SnippetSession) -> Pair<TextRange, SnippetSession?>): Boolean {
+        val (sel, next) = step(snippet ?: return false)
+        value = value.copy(selection = sel)
+        snippet = next
+        return true
+    }
 
     private val selectionSteps = SelectionSteps()
 
@@ -90,10 +118,10 @@ class Document(
     }
 
     /** ⌘Z: back to the text and selection before the last step. */
-    fun undo() = history.undo()?.let { show(it); historyVersion++ }
+    fun undo() = history.undo()?.let { snippet = null; show(it); historyVersion++ }
 
     /** ⇧⌘Z: forward again to the text and selection after the last undone step. */
-    fun redo() = history.redo()?.let { show(it); historyVersion++ }
+    fun redo() = history.redo()?.let { snippet = null; show(it); historyVersion++ }
 
     /**
      * Gives diagram [block] the PlantUML theme [theme] (null = default look) by editing its

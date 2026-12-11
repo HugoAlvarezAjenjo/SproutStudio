@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import es.hugoalvarezajenjo.sproutstudio.domain.git.LineChange
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.AutoPairs
@@ -79,7 +78,7 @@ internal class CodeEditorState(val doc: Document, private val paths: PathLister)
     fun accept(item: Completion) {
         val req = completion ?: return
         val applied = CompletionEngine.apply(doc.text, req, item, doc.value.selection.start)
-        doc.value = TextFieldValue(applied.text, TextRange(applied.caret))
+        doc.insert(TextFieldValue(applied.text, applied.selection), applied.stops)
         // A folder (`common/`, `C4/`): keep walking into it.
         show(if (item.insert.endsWith('/')) complete(applied.text, applied.caret) else null)
     }

@@ -5,8 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.TextRange
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.DiagramBlocks
+import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.Snippet
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.Template
 import es.hugoalvarezajenjo.sproutstudio.features.workspace.WorkspaceViewModel
 import es.hugoalvarezajenjo.sproutstudio.services.files.FileError
@@ -147,18 +147,19 @@ class ExplorerViewModel(private val ws: WorkspaceViewModel) {
 
     // ── File operations (keep the open tabs in step) ─────────────────────────────────────────
 
-    /** A new diagram file: empty, or holding [template] with the caret on its `$0` marker. */
+    /** A new diagram file: empty, or holding [template] with its first hole selected. */
     suspend fun newDiagramIn(dir: File, name: String, template: Template? = null): Result<File> = runCatching {
         if (name.isBlank()) throw FileOpException(FileError.EmptyName)
         val n = files.diagramName(name)
         files.validate(dir, n)?.let { throw FileOpException(it) }
         val f = File(dir, n)
-        store.write(f, template?.previewSource ?: "")
+        val snippet = template?.let { Snippet.parse(it.body) }
+        store.write(f, snippet?.text ?: "")
         expandTo(dir)
         refreshTreeNow()
         ws.open(f)
-        template?.body?.indexOf("\$0")?.takeIf { it >= 0 }?.let { at ->
-            ws.active?.let { d -> d.value = d.value.copy(selection = TextRange(at)) }
+        snippet?.stops?.firstOrNull()?.let { first ->
+            ws.active?.let { d -> d.insert(d.value.copy(selection = first), snippet.stops) }
         }
         f
     }

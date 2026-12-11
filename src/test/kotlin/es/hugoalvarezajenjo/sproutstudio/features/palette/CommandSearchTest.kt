@@ -111,13 +111,13 @@ class DoubleShiftTest {
 class InsertSnippetTest {
     @Test fun caretLandsOnTheMarkerAndTemplateGoesOnItsOwnLine() {
         val v = TextFieldValue("abc", TextRange(3))
-        val r = EditOps.insertSnippet(v, "@startuml\nA -> \$0B\n@enduml\n")
+        val r = EditOps.insertSnippet(v, "@startuml\nA -> \$0B\n@enduml\n").value
         assertEquals("abc\n@startuml\nA -> B\n@enduml\n", r.text)
         assertEquals("abc\n@startuml\nA -> ".length, r.selection.start)
     }
 
     @Test fun atLineStartNoExtraNewline() {
-        val r = EditOps.insertSnippet(TextFieldValue("x\n", TextRange(2)), "y")
+        val r = EditOps.insertSnippet(TextFieldValue("x\n", TextRange(2)), "y").value
         assertEquals("x\ny", r.text)
         assertEquals(3, r.selection.start)
     }

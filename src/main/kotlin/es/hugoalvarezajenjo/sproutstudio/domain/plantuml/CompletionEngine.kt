@@ -1,5 +1,6 @@
 package es.hugoalvarezajenjo.sproutstudio.domain.plantuml
 
+import androidx.compose.ui.text.TextRange
 import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.CompletionDetail.Tag
 
 enum class CompletionKind(val badge: String) { KEYWORD("kw"), SYMBOL("sym"), SNIPPET("✨"), SKINPARAM("sp"), DIRECTIVE("@") }
@@ -19,8 +20,11 @@ data class Completion(
 
 data class CompletionRequest(val prefixStart: Int, val prefix: String, val items: List<Completion>)
 
-/** Result of applying a completion: new text and caret position. */
-data class Applied(val text: String, val caret: Int)
+/** Result of applying a completion: new text, caret position, and the holes of a snippet ([Snippet]). */
+data class Applied(val text: String, val caret: Int, val stops: List<TextRange> = emptyList()) {
+    /** What to select: the first hole, or the caret. */
+    val selection: TextRange get() = stops.firstOrNull() ?: TextRange(caret)
+}
 
 object CompletionEngine {
 
@@ -166,11 +170,10 @@ object CompletionEngine {
     }
 
     fun apply(text: String, request: CompletionRequest, item: Completion, caret: Int): Applied {
-        val marker = item.insert.indexOf("$0")
-        val insert = item.insert.replace("$0", "")
-        val newText = text.substring(0, request.prefixStart) + insert + text.substring(caret.coerceIn(request.prefixStart, text.length))
-        val newCaret = request.prefixStart + if (marker >= 0) marker else insert.length
-        return Applied(newText, newCaret)
+        val s = Snippet.parse(item.insert)
+        val newText = text.substring(0, request.prefixStart) + s.text + text.substring(caret.coerceIn(request.prefixStart, text.length))
+        val stops = s.stopsAt(request.prefixStart)
+        return Applied(newText, stops.firstOrNull()?.start ?: (request.prefixStart + s.text.length), stops)
     }
 
     private fun symbolsAndKeywords(text: String, caret: Int, afterSomething: Boolean): List<Completion> {

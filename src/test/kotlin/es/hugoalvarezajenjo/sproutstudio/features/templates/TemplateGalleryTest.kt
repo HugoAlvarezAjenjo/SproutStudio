@@ -71,21 +71,21 @@ class TemplateGalleryTest {
     @Test fun wholeTemplateReplacesABlankDocumentButInsertsIntoANonBlankOne() {
         val seq = Templates.all.first { it.id == "seq" }
         // Blank doc -> becomes the whole template, caret on the marker.
-        val blank = EditOps.insertTemplate(TextFieldValue(""), seq)
+        val blank = EditOps.insertTemplate(TextFieldValue(""), seq).value
         assertTrue(blank.text.startsWith("@startuml\nactor User"))
         assertTrue("\$0" !in blank.text)
         assertEquals("request", blank.text.substring(blank.selection.start, blank.selection.start + 7))
 
         // Non-blank doc -> inserted at the caret, old content kept.
         val existing = TextFieldValue("@startuml\n@enduml\n", androidx.compose.ui.text.TextRange(9))
-        val merged = EditOps.insertTemplate(existing, seq)
+        val merged = EditOps.insertTemplate(existing, seq).value
         assertTrue(merged.text.contains("@enduml"))
         assertTrue(merged.text.contains("actor User"))
     }
 
     @Test fun blockTemplateAlwaysInsertsAtCaretEvenInABlankDoc() {
         val note = Templates.all.first { it.id == "block-note" }
-        val out = EditOps.insertTemplate(TextFieldValue(""), note)
+        val out = EditOps.insertTemplate(TextFieldValue(""), note).value
         assertTrue(out.text.trimStart().startsWith("note"))
         assertTrue("@start" !in out.text)
     }

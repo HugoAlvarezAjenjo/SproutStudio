@@ -2,6 +2,8 @@ package es.hugoalvarezajenjo.sproutstudio.features.editor
 
 import es.hugoalvarezajenjo.sproutstudio.TestGraph
 import es.hugoalvarezajenjo.sproutstudio.core.os.Os
+import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.EditOps
+import es.hugoalvarezajenjo.sproutstudio.domain.plantuml.Templates
 import es.hugoalvarezajenjo.sproutstudio.features.document.Document
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.PumlTheme
 import es.hugoalvarezajenjo.sproutstudio.ui.designsystem.ide
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -44,6 +47,22 @@ class EditorKeysUiTest {
             assertEquals("A -> B : hi\n", doc.text)
             field.undo()
             assertEquals(start, doc.text)
+        }
+    }
+
+    @Test
+    fun tabGoesThroughTheHolesOfAnInsertedTemplate() {
+        val doc = TestGraph.document(null, "")
+        val loop = Templates.all.first { it.id == "block-loop" }
+        EditOps.insertTemplate(doc.value, loop).let { doc.insert(it.value, it.stops) }
+        editor(doc) { field ->
+            field.performTextInput("each order")
+            field.performKeyInput { pressKey(Key.Tab) }
+            field.performTextInput("bake")
+            field.performKeyInput { pressKey(Key.Tab) } // to the end: the session is over
+            assertEquals("loop each order\n  A -> B: bake\nend\n", doc.text)
+            assertEquals(TextRange(doc.text.length), doc.value.selection)
+            assertEquals(null, doc.snippet)
         }
     }
 

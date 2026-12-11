@@ -129,31 +129,32 @@ object EditOps {
         }
     }
 
-    /**
-     * Inserts a template at the caret (on its own line), with the caret where the
-     * template's `$0` marker was.
-     */
-    fun insertSnippet(v: TextFieldValue, snippet: String): TextFieldValue {
-        val marker = snippet.indexOf("\$0")
-        val body = snippet.replace("\$0", "")
+    /** A snippet put into a text: the new value, with its first hole selected, and every hole ([Snippet]). */
+    data class Placed(val value: TextFieldValue, val stops: List<TextRange>)
+
+    /** Inserts snippet [body] at the caret, on its own line. */
+    fun insertSnippet(v: TextFieldValue, body: String): Placed {
+        val s = Snippet.parse(body)
         val at = v.selection.min
         val prefix = if (at > 0 && v.text[at - 1] != '\n') "\n" else ""
-        val t = v.text.substring(0, at) + prefix + body + v.text.substring(v.selection.max)
-        return TextFieldValue(t, TextRange(at + prefix.length + if (marker >= 0) marker else body.length))
+        val t = v.text.substring(0, at) + prefix + s.text + v.text.substring(v.selection.max)
+        return placed(t, s.stopsAt(at + prefix.length), end = at + prefix.length + s.text.length)
     }
 
     /**
      * Inserts a gallery template. A whole-diagram template dropped into a blank document becomes
      * its entire content; otherwise (a block, or a non-empty document) it goes in at the caret.
      */
-    fun insertTemplate(v: TextFieldValue, template: Template): TextFieldValue {
+    fun insertTemplate(v: TextFieldValue, template: Template): Placed {
         if (template.whole && v.text.isBlank()) {
-            val marker = template.body.indexOf("\$0")
-            val body = template.body.replace("\$0", "")
-            return TextFieldValue(body, TextRange(if (marker >= 0) marker else body.length))
+            val s = Snippet.parse(template.body)
+            return placed(s.text, s.stops, end = s.text.length)
         }
         return insertSnippet(v, template.body)
     }
+
+    private fun placed(text: String, stops: List<TextRange>, end: Int) =
+        Placed(TextFieldValue(text, stops.firstOrNull() ?: TextRange(end)), stops)
 
     private fun replaceSelection(v: TextFieldValue, insert: String): TextFieldValue {
         val t = v.text.substring(0, v.selection.min) + insert + v.text.substring(v.selection.max)
