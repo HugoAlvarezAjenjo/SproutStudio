@@ -87,10 +87,14 @@ class WorkspaceSessionTest {
         val p = graph.newWorkspace().apply { openRoot(dir); startSessionTracking() }
         p.open(a)
         p.active!!.value = p.active!!.value.copy(selection = TextRange(12))
-        Snapshot.sendApplyNotifications() // what a frame does in the app
         val expected = ProjectSession(listOf(OpenTab("a.puml", 12, 12)), 0)
         val deadline = System.currentTimeMillis() + 5000
-        while (graph.session.sessionToReopen(dir) != expected && System.currentTimeMillis() < deadline) Thread.sleep(50)
+        while (graph.session.sessionToReopen(dir) != expected && System.currentTimeMillis() < deadline) {
+            // What every frame does in the app. Once is not enough: the tracker starts on the UI
+            // thread and may begin observing after a single notification has already gone out.
+            Snapshot.sendApplyNotifications()
+            Thread.sleep(50)
+        }
         assertEquals(expected, graph.session.sessionToReopen(dir), "recorded without closing the window (a crash keeps it)")
         p.close()
     }
