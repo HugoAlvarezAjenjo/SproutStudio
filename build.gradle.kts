@@ -103,6 +103,10 @@ tasks.test {
     // Tests assert English texts, whatever language the machine running them uses.
     systemProperty("user.language", "en")
     systemProperty("user.country", "US")
+    // A test that hangs fails after 3 minutes with its stack, instead of the CI job timing out
+    // with no clue which test it was.
+    systemProperty("junit.jupiter.execution.timeout.default", "3 m")
+    systemProperty("junit.jupiter.execution.timeout.thread.mode.default", "SEPARATE_THREAD")
     // A failure prints its whole stack (causes and suppressed exceptions too) in the log, so a CI
     // failure can be read there instead of downloading the report.
     testLogging {
